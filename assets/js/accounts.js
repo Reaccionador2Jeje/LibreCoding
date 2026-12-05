@@ -154,7 +154,7 @@
     }).then(function (user) {
       if (!user) throw new Error("No se pudo cargar tu perfil.");
       window.history.replaceState({}, document.title, window.location.pathname);
-      window.location.replace("../../cuenta.html?welcome=1");
+      window.location.replace("/LibreCoding/cuenta.html?welcome=1");
       return user;
     }).catch(function (error) {
       clearTokens();
