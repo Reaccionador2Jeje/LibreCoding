@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Conectando tu cuenta — LibreCoding</title>
+<link rel="stylesheet" href="../../assets/css/base.css">
+<link rel="stylesheet" href="../../assets/css/components.css">
+<link rel="stylesheet" href="../../assets/css/accounts.css">
+</head>
+<body>
+<main class="wrap section account-layout">
+  <section class="card account-card">
+    <div>
+      <span class="eyebrow">AtDev Accounts</span>
+      <h1>Conectando tu cuenta…</h1>
+      <p id="oauth-message" role="status" aria-live="polite">Estamos verificando la autorización de forma segura.</p>
+      <a id="oauth-retry" class="btn btn--primary" href="../../index.html" hidden>Volver a LibreCoding</a>
+    </div>
+  </section>
+</main>
+<script src="../../assets/js/accounts.js"></script>
+<script>
+(function () {
+  "use strict";
+  var message = document.getElementById("oauth-message");
+  var retry = document.getElementById("oauth-retry");
+  if (!window.LCAccount) {
+    message.textContent = "No se pudo cargar el módulo de cuentas.";
+    retry.hidden = false;
+    return;
+  }
+  window.LCAccount.handleCallback().catch(function (error) {
+    message.textContent = error && error.message ? error.message : "No se pudo completar el inicio de sesión.";
+    retry.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>
