@@ -41,21 +41,31 @@ These are the pillars the project is being built around:
 ## Status
 
 LibreCoding is in **early development**. The current repository contains a
-static-site prototype:
+static-site application with a central-account integration:
 
 - Open `index.html` in a browser. Lessons, the code editor and the community
   demo work without a build step or dependencies.
-- Learning progress and demo community posts stay in the current browser.
-- A shared Go server and persistent community API are **planned, not included
-  in the current source tree yet**. Do not rely on the API routes below until
-  the server implementation and its tests are published.
+- Learning progress, editor drafts and demo community posts still have a local-browser mode.
+- The account client now integrates with **AtDev Accounts** using OpenID Connect Authorization Code + PKCE. The public client is `librecoding`; credentials are entered only on the AtDev Accounts origin.
+- The shared community API and cross-device synchronization are still **not implemented**. Local demo posts must not be mistaken for a shared feed.
 
-## Planned shared server
+## Accounts and shared services
 
-The future server is expected to provide accounts, shared projects and a
-moderated community API. Those endpoints are not implemented in this repository
-yet. The current static prototype must not be described or deployed as a
-multi-user service.
+The account interface lives in `cuenta.html`; `assets/js/accounts.js` connects it
+to the AtDev Accounts OIDC issuer. The browser client uses PKCE (`S256`), checks
+OAuth `state`, keeps tokens in the current tab's `sessionStorage`, and never
+handles or stores account passwords. The callback is
+`/LibreCoding/oauth/callback` and the public client ID is `librecoding`.
+
+The AtDev Accounts deployment must allow the GitHub Pages origin
+`https://reaccionador2jeje.github.io` in `ALLOWED_ORIGINS`. Its Render blueprint
+contains that origin and the existing public OIDC client registration. A
+blueprint/environment sync and a successful live login test are still required
+before calling the integration production-verified.
+
+Authentication does not magically create a community backend: posts and editor
+drafts remain local until a separately deployed API with ownership checks,
+moderation and persistent storage is implemented.
 
 ## Safety and privacy
 
