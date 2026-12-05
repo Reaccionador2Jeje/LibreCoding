@@ -135,10 +135,10 @@
     var expectedState = read(KEYS.state);
     var verifier = read(KEYS.verifier);
     if (params.get("error")) {
-      throw new Error(params.get("error_description") || params.get("error"));
+      return Promise.reject(new Error(params.get("error_description") || params.get("error")));
     }
     if (!code || !expectedState || returnedState !== expectedState || !verifier) {
-      throw new Error("La respuesta de inicio de sesión no es válida. Vuelve a intentarlo.");
+      return Promise.reject(new Error("La respuesta de inicio de sesión no es válida. Vuelve a intentarlo."));
     }
     return requestToken({
       grant_type: "authorization_code",
