@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var ISSUER = "https://atdev-accounts.onrender.com";
+  var ISSUER = "https://atdev-accounts.cristopheriguaran-7.workers.dev";
   var CLIENT_ID = "librecoding";
   var REDIRECT_URI = "https://Reaccionador2Jeje.github.io/LibreCoding/oauth/callback";
   var KEYS = {
