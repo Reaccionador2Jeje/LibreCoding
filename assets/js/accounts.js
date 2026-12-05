@@ -203,7 +203,7 @@
     var user = getUser();
     if (user && Number(read(KEYS.expires) || 0) > Date.now() + 60000) {
       renderHeader(user);
-      loadUser().then(renderHeader).catch(function () {});
+      loadUser().then(function (freshUser) { renderHeader(freshUser); if (document.body.hasAttribute("data-account-page")) renderAccountPage(freshUser); }).catch(function () {});
       return;
     }
     if (read(KEYS.refresh)) {
