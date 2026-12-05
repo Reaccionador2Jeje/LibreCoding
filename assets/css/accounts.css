@@ -1,0 +1,13 @@
+.lc-account-control { display:flex; align-items:center; margin-left:8px; }
+.lc-account-control .btn { max-width:190px; overflow:hidden; text-overflow:ellipsis; }
+.account-layout { max-width:760px; margin:0 auto; }
+.account-card { display:flex; align-items:center; gap:18px; padding:clamp(20px,4vw,36px); }
+.account-avatar { display:grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border-radius:50%; background:var(--brand-soft); color:var(--brand-strong); font-size:1.6rem; font-weight:900; }
+.account-email { color:var(--text-muted); overflow-wrap:anywhere; }
+.account-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.account-note { margin-top:18px; color:var(--text-muted); font-size:.9rem; }
+.account-state[hidden] { display:none !important; }
+@media (max-width:700px) {
+  .lc-account-control { margin:8px 0 0; }
+  .account-card { align-items:flex-start; }
+}
