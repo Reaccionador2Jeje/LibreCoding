@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta — LibreCoding</title>
+<meta name="description" content="Gestiona tu sesión de LibreCoding conectada con AtDev Accounts.">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+<link rel="stylesheet" href="assets/css/accounts.css">
+</head>
+<body data-account-page>
+<a class="skip-link" href="#main">Saltar al contenido</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span class="brand-name">Libre<span>Coding</span></span></a>
+    <nav class="site-nav" aria-label="Principal"><ul>
+      <li><a href="index.html">Inicio</a></li><li><a href="aprender.html">Aprender</a></li><li><a href="editor.html">Editor</a></li><li><a href="comunidad.html">Comunidad</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main id="main" class="wrap section account-layout">
+  <div class="section-head">
+    <span class="eyebrow">Tu espacio</span>
+    <h1>Mi cuenta</h1>
+    <p>Tu identidad de LibreCoding está protegida por AtDev Accounts.</p>
+  </div>
+  <section id="account-signed-in" class="card account-card account-state" hidden>
+    <div class="account-avatar" id="account-avatar" aria-hidden="true">U</div>
+    <div>
+      <h2 id="account-name">Usuario</h2>
+      <p class="account-email" id="account-email"></p>
+      <span class="badge badge--brand">Cuenta conectada</span>
+    </div>
+  </section>
+  <section id="account-signed-out" class="card account-card account-state" hidden>
+    <div>
+      <h2>Aún no has iniciado sesión</h2>
+      <p>Conecta tu cuenta AtDev para acceder a tu espacio de LibreCoding.</p>
+      <button type="button" class="btn btn--primary" id="account-login">Iniciar sesión o crear cuenta</button>
+    </div>
+  </section>
+  <div class="account-actions" id="account-actions" hidden>
+    <button type="button" class="btn btn--ghost" id="account-logout">Cerrar sesión en LibreCoding</button>
+    <a class="btn btn--ghost" href="index.html">Volver al inicio</a>
+  </div>
+  <p class="account-note">No publiques tu correo, contraseña, nombre completo, colegio ni otros datos personales en la comunidad. Tu correo solo se muestra en esta página privada de sesión.</p>
+</main>
+<footer class="site-footer"><div class="wrap"><p>LibreCoding · Cuentas protegidas por AtDev Accounts.</p></div></footer>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/accounts.js"></script>
+<script>
+(function () {
+  var login = document.getElementById("account-login");
+  var logout = document.getElementById("account-logout");
+  var actions = document.getElementById("account-actions");
+  if (login) login.addEventListener("click", function () { window.LCAccount.startLogin(); });
+  if (logout) logout.addEventListener("click", function () { window.LCAccount.logout(); });
+  var observer = new MutationObserver(function () {
+    var signedIn = !document.getElementById("account-signed-in").hidden;
+    actions.hidden = !signedIn;
+  });
+  observer.observe(document.getElementById("account-signed-in"), { attributes:true, attributeFilter:["hidden"] });
+  window.addEventListener("load", function () {
+    actions.hidden = document.getElementById("account-signed-in").hidden;
+  });
+})();
+</script>
+</body>
+</html>
