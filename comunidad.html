@@ -84,6 +84,41 @@
       </div>
     </div>
 
+    <section class="card lc-chat" aria-labelledby="lc-chat-title">
+      <div class="lc-chat-head">
+        <div>
+          <span class="eyebrow">Conversación comunitaria</span>
+          <h2 id="lc-chat-title">Chat general</h2>
+          <p class="text-sm muted mb-0">Habla de programación, comparte dudas y ayuda a otros estudiantes.</p>
+        </div>
+        <span class="server-status" id="lc-chat-status" data-mode="checking">Conectando</span>
+      </div>
+
+      <div class="notice notice--warn lc-chat-safety">
+        El chat es público: usa el apodo automático, no compartas nombres reales, colegio, ubicación, teléfono, correo ni enlaces personales. No aceptes invitaciones a conversaciones privadas.
+      </div>
+
+      <div id="lc-chat-login" class="lc-chat-login" hidden>
+        <p>Inicia sesión con AtDev Accounts para participar en el chat.</p>
+        <button class="btn btn--primary" type="button" id="lc-chat-login-button">Iniciar sesión</button>
+      </div>
+
+      <div id="lc-chat-panel" hidden>
+        <ol id="lc-chat-messages" class="lc-chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensajes del chat"></ol>
+        <form id="lc-chat-form" class="lc-chat-form">
+          <label class="field" for="lc-chat-input">
+            <span>Tu mensaje</span>
+            <textarea id="lc-chat-input" maxlength="500" rows="2" required placeholder="¿En qué estás programando?"></textarea>
+          </label>
+          <div class="lc-chat-compose-foot">
+            <span class="text-sm muted" id="lc-chat-count">0 / 500</span>
+            <button class="btn btn--primary" id="lc-chat-send" type="submit">Enviar mensaje</button>
+          </div>
+        </form>
+      </div>
+      <p id="lc-chat-error" class="lc-chat-error" role="status" hidden></p>
+    </section>
+
     <div class="feed-layout">
 
       <div>
@@ -220,6 +255,6 @@
 <script src="assets/js/accounts.js"></script>
 <script src="assets/js/lessons-data.js"></script>
 <script src="assets/js/lessons-extra.js"></script>
-<script src="assets/js/community.js"></script>
+<script src="assets/js/chat.js"></script>\n<script src="assets/js/community.js"></script>
 </body>
 </html>
