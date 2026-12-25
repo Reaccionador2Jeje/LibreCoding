@@ -3,15 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor de código — LibreCoding</title>
-<meta name="description" content="Escribe HTML, CSS y JavaScript y mira el resultado al instante. Editor de código en el navegador, gratis y sin cuenta.">
+<title>IDE — LibreCoding</title>
+<meta name="description" content="IDE web con proyectos multifichero, consola y vista previa. Gratis y sin cuenta.">
 <meta name="theme-color" content="#58cc02">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css">
-<link rel="stylesheet" href="assets/css/components.css">
-<link rel="stylesheet" href="assets/css/editor.css">
+<link rel="stylesheet" href="assets/css/ide.css">
+<link rel="stylesheet" href="assets/css/accounts.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -33,7 +30,7 @@
       <ul>
         <li><a href="index.html">Inicio</a></li>
         <li><a href="aprender.html">Aprender</a></li>
-        <li><a href="editor.html" aria-current="page">Editor</a></li>
+        <li><a href="editor.html" aria-current="page">IDE</a></li>
         <li><a href="comunidad.html">Comunidad</a></li>
       </ul>
     </nav>
@@ -68,260 +65,68 @@
   </div>
 </header>
 
-<main id="main" class="editor-main">
-  <div class="wrap wrap--wide section section--tight">
-
-    <header class="page-hero editor-hero">
-      <div class="page-hero-copy">
-        <span class="eyebrow">Editor en el navegador</span>
-        <h1>Tu taller de código</h1>
-        <p class="page-lead">
-          Escribe HTML, CSS y JavaScript, pulsa Ejecutar y mira el resultado al
-          instante. Sin instalar nada y sin crear una cuenta.
-        </p>
-        <div class="hero-meta">
-          <span class="badge badge--brand">Vista previa en vivo</span>
-          <span class="badge">Se guarda en tu navegador</span>
-          <span class="badge">Ejecución aislada</span>
-          <span class="badge badge--accent" id="editor-server-status">Servidor: comprobando</span>
-        </div>
-      </div>
-
-      <aside class="editor-hero-note" aria-label="Consejo del editor">
-        <span class="editor-hero-note-icon" aria-hidden="true">&lt;/&gt;</span>
-        <div>
-          <strong>Consejo rápido</strong>
-          <p>Pulsa Ctrl + Enter para ejecutar sin soltar el teclado.</p>
-        </div>
-      </aside>
-    </header>
-
-    <noscript>
-      <div class="notice notice--warn">
-        <span><strong>El editor necesita JavaScript.</strong> Actívalo y recarga la página.</span>
-      </div>
-    </noscript>
-
-    <div class="pg-workspace">
-
-      <aside class="pg-explorer" aria-label="Explorador del proyecto">
-        <div class="pg-explorer-head">
-          <span class="pg-explorer-title">Mi proyecto</span>
-          <span class="pg-save-state" id="pg-save-state" data-mode="saved">Guardado</span>
-        </div>
-
-        <div class="pg-file-tree" role="list" aria-label="Archivos">
-          <button class="pg-file-item is-active" type="button" role="listitem" data-file="html">
-            <span class="pg-dot pg-dot--html" aria-hidden="true"></span>
-            <span class="pg-file-name">index.html</span>
-            <span class="pg-file-size" data-file-size="html">0 B</span>
-          </button>
-          <button class="pg-file-item" type="button" role="listitem" data-file="css">
-            <span class="pg-dot pg-dot--css" aria-hidden="true"></span>
-            <span class="pg-file-name">estilos.css</span>
-            <span class="pg-file-size" data-file-size="css">0 B</span>
-          </button>
-          <button class="pg-file-item" type="button" role="listitem" data-file="js">
-            <span class="pg-dot pg-dot--js" aria-hidden="true"></span>
-            <span class="pg-file-name">script.js</span>
-            <span class="pg-file-size" data-file-size="js">0 B</span>
-          </button>
-        </div>
-
-        <div class="pg-lesson-panel" id="pg-lesson-panel" hidden>
-          <span class="pg-lesson-eyebrow">Lección en curso</span>
-          <strong id="pg-lesson-title"></strong>
-          <p id="pg-lesson-challenge"></p>
-          <a class="btn btn--ghost btn--sm btn--block" id="pg-lesson-link">Leer la lección</a>
-        </div>
-
-        <div class="pg-explorer-foot">
-          <span class="pg-explorer-label">Atajos</span>
-          <span class="pg-key"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Ejecutar</span>
-          <span class="pg-key"><kbd>Tab</kbd> Sangrar</span>
-        </div>
-      </aside>
-
-      <div class="pg-shell">
-
-        <div class="pg-toolbar" role="toolbar" aria-label="Herramientas del editor">
-          <div class="pg-window" aria-hidden="true"><i></i><i></i><i></i></div>
-
-          <div class="pg-doc">
-            <span class="pg-title" id="pg-title">Editor</span>
-            <span class="pg-subtitle">3 archivos · HTML, CSS y JS</span>
-          </div>
-
-          <div class="pg-tabs" role="tablist" aria-label="Archivo">
-            <button class="pg-tab" type="button" role="tab" data-tab="html" aria-selected="true">
-              <span class="pg-dot pg-dot--html" aria-hidden="true"></span>HTML
-            </button>
-            <button class="pg-tab" type="button" role="tab" data-tab="css" aria-selected="false">
-              <span class="pg-dot pg-dot--css" aria-hidden="true"></span>CSS
-            </button>
-            <button class="pg-tab" type="button" role="tab" data-tab="js" aria-selected="false">
-              <span class="pg-dot pg-dot--js" aria-hidden="true"></span>JS
-            </button>
-          </div>
-
-          <span class="spacer"></span>
-
-          <span class="pg-share-state" id="pg-share-state" data-mode="idle">Solo local</span>
-
-          <button class="btn btn--quiet btn--sm" type="button" id="pg-focus" aria-pressed="false">
-            Enfoque
-          </button>
-          <button class="btn btn--quiet btn--sm" type="button" id="pg-copy">Copiar</button>
-          <button class="btn btn--quiet btn--sm" type="button" id="pg-download">Descargar</button>
-          <button class="btn btn--quiet btn--sm" type="button" id="pg-reset">Reiniciar</button>
-          <button class="btn btn--accent btn--sm" type="button" id="pg-share">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
-              <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
-            </svg>
-            Compartir
-          </button>
-          <button class="btn btn--primary btn--sm" type="button" id="pg-run">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            Ejecutar
-          </button>
-        </div>
-
-        <div class="pg-split">
-
-          <div class="pg-panel">
-            <div class="pg-panel-head">
-              <span class="pg-file">
-                <span class="pg-dot pg-dot--html" id="pg-file-dot" aria-hidden="true"></span>
-                <span id="pg-file-label" data-tab-label>index.html</span>
-              </span>
-              <span class="spacer"></span>
-              <span class="pg-hint">Ctrl + Enter</span>
-            </div>
-            <div class="pg-editor-wrap">
-              <div class="pg-gutter" id="pg-gutter" aria-hidden="true">1</div>
-              <textarea
-                class="pg-editor"
-                id="pg-editor"
-                spellcheck="false"
-                autocapitalize="off"
-                autocorrect="off"
-                aria-label="Editor de código"
-                placeholder="Escribe tu código aquí..."></textarea>
-            </div>
-            <div class="pg-statusbar">
-              <span id="pg-position">Línea 1, col. 1</span>
-              <span class="spacer"></span>
-              <span id="pg-count">0 caracteres</span>
-            </div>
-          </div>
-
-          <div class="pg-panel">
-            <div class="pg-panel-head">
-              <span class="pg-file">
-                <span class="pg-dot pg-dot--live" aria-hidden="true"></span>
-                Vista previa
-              </span>
-              <span class="spacer"></span>
-
-              <div class="pg-devices" role="group" aria-label="Ancho de la vista previa">
-                <button class="pg-device" type="button" data-device="full" aria-pressed="true" title="Escritorio">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
-                  </svg>
-                  <span class="sr-only">Escritorio</span>
-                </button>
-                <button class="pg-device" type="button" data-device="tablet" aria-pressed="false" title="Tablet">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>
-                  </svg>
-                  <span class="sr-only">Tablet</span>
-                </button>
-                <button class="pg-device" type="button" data-device="phone" aria-pressed="false" title="Móvil">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>
-                  </svg>
-                  <span class="sr-only">Móvil</span>
-                </button>
-              </div>
-
-              <button class="pg-refresh" type="button" id="pg-refresh" title="Volver a ejecutar">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
-                </svg>
-                <span class="sr-only">Actualizar vista previa</span>
-              </button>
-
-              <span class="pg-hint" id="pg-status">Sin ejecutar</span>
-            </div>
-
-            <div class="pg-preview-stage" data-device="full">
-              <iframe
-                class="pg-preview"
-                id="pg-preview"
-                title="Vista previa del código"
-                sandbox="allow-scripts"
-                referrerpolicy="no-referrer"></iframe>
-            </div>
-
-            <div class="pg-console">
-              <div class="pg-console-head">
-                <span>Consola</span>
-                <button type="button" id="pg-clear">Vaciar</button>
-              </div>
-              <div class="pg-console-log" id="pg-console" aria-live="polite">
-                <p class="pg-console-empty">Los mensajes de console.log aparecerán aquí.</p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
-    <div class="pg-tips">
-      <article class="pg-tip">
-        <span class="pg-tip-key" aria-hidden="true">1</span>
-        <div>
-          <strong>Escribe sin miedo</strong>
-          <p>Tu código se guarda solo en este dispositivo. Puedes probar y deshacer cuando quieras.</p>
-        </div>
-      </article>
-      <article class="pg-tip">
-        <span class="pg-tip-key" aria-hidden="true">2</span>
-        <div>
-          <strong>Mira la consola</strong>
-          <p>Los mensajes de console.log y los errores aparecen abajo, junto al resultado.</p>
-        </div>
-      </article>
-      <article class="pg-tip">
-        <span class="pg-tip-key" aria-hidden="true">3</span>
-        <div>
-          <strong>Comparte tu código</strong>
-          <p>Con el servidor activo, el botón Compartir crea un enlace permanente a este proyecto.</p>
-        </div>
-      </article>
-      <article class="pg-tip">
-        <span class="pg-tip-key" aria-hidden="true">4</span>
-        <div>
-          <strong>Modo enfoque</strong>
-          <p>Oculta las distracciones y deja solo el editor y la vista previa para concentrarte.</p>
-        </div>
-      </article>
-    </div>
-
-    <section class="pg-gallery" id="pg-gallery" hidden>
-      <div class="pg-gallery-head">
-        <span class="eyebrow">Comunidad</span>
-        <h2>Proyectos compartidos</h2>
-        <p>Enlaces creados con el servidor de LibreCoding. Ábrelos, cámbialos y aprende de ellos.</p>
-      </div>
-      <div class="pg-gallery-grid" id="pg-gallery-grid"></div>
-    </section>
-
+<main id="main" class="lc-ide">
+  <noscript><p>Activa JavaScript para utilizar el IDE.</p></noscript>
+  <div class="ide-menubar">
+    <strong>LibreCoding IDE</strong>
+    <button id="new-project">Nuevo proyecto</button>
+    <select id="project-select" aria-label="Proyecto activo"></select>
+    <button id="rename-project">Renombrar</button>
+    <button id="delete-project">Eliminar proyecto</button>
+    <span class="ide-spacer"></span>
+    <button id="import-project">Importar</button><input type="file" id="import-file" accept=".zip,.json" hidden>
+    <button id="export-project">Exportar ZIP</button>
+    <button id="backup-project">Copia JSON</button>
+    <a href="playground.html">Editor clásico</a>
   </div>
+  <div class="ide-toolbar" role="toolbar" aria-label="Ejecución">
+    <select id="run-mode" aria-label="Entorno de ejecución">
+      <option value="auto">Detectar entorno</option>
+      <option value="web">Vista web</option>
+      <option value="js">JavaScript (consola)</option>
+      <option value="python">Python (Pyodide)</option>
+    </select>
+    <button class="ide-run" id="run-code">▶ Ejecutar</button><button id="stop-code" disabled>■ Detener</button>
+    <button id="test-code" hidden>Comprobar ejercicio</button>
+    <button id="toggle-preview" aria-pressed="true">Vista previa</button>
+    <button id="toggle-explorer" aria-pressed="true">Archivos</button>
+    <button id="focus-mode" aria-pressed="false">Enfoque</button>
+    <span class="ide-spacer"></span><span id="run-status" role="status">Listo</span>
+  </div>
+  <div class="ide-workbench">
+    <aside class="ide-explorer" aria-label="Explorador de archivos" id="explorer">
+      <div class="ide-panel-head"><strong>Archivos</strong><button id="new-file" title="Crear archivo o ruta" aria-label="Crear archivo">＋</button><button id="open-file" title="Importar archivos" aria-label="Importar archivos">↑</button><input id="source-files" type="file" multiple hidden></div>
+      <div id="file-tree"></div>
+      <section id="lesson-panel" hidden>
+        <h3 id="lesson-title"></h3><p id="lesson-challenge"></p>
+        <details id="lesson-hint-box" hidden><summary>Ver pista</summary><p id="lesson-hint"></p></details>
+        <a id="lesson-back">Leer lección</a>
+      </section>
+      <section class="ide-guide"><strong>Atajos</strong><p>Ctrl+Enter: ejecutar<br>Ctrl+S: guardar<br>Ctrl+F: buscar<br>Tab: sangrar (Esc libera el teclado)</p></section>
+    </aside>
+    <div id="left-split" class="ide-splitter" role="separator" aria-label="Ancho del explorador" aria-orientation="vertical" tabindex="0"></div>
+    <section class="ide-main-pane" aria-label="Código">
+      <div class="ide-tabs" id="file-tabs" role="tablist" aria-label="Archivos abiertos"></div>
+      <div class="ide-filebar"><span id="active-path"></span><span class="ide-spacer"></span><button id="rename-file">Renombrar</button><button id="delete-file">Eliminar</button><button id="find-toggle">Buscar</button></div>
+      <div id="find-bar" class="ide-find" hidden>
+        <input id="find-text" placeholder="Buscar texto" aria-label="Buscar texto"><button id="find-next">Siguiente</button>
+        <input id="replace-text" placeholder="Reemplazar por" aria-label="Reemplazar por"><button id="replace-all">Reemplazar todo</button><button id="find-close" aria-label="Cerrar búsqueda">×</button>
+      </div>
+      <div class="ide-editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="ide-code-area"><pre id="highlight" aria-hidden="true"></pre><textarea id="code-editor" aria-label="Editor de código" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea></div></div>
+      <div class="ide-panel-head"><strong>Consola</strong><span class="ide-spacer"></span><button id="clear-console">Limpiar</button></div>
+      <div id="console" class="ide-console" role="log" aria-live="polite"></div>
+      <form id="terminal-form" class="ide-terminal"><label for="terminal-input">lc&gt;</label><input id="terminal-input" placeholder="help, ls, cat, run…" autocomplete="off"><button>Enviar</button></form>
+      <details class="ide-stdin"><summary>Entrada estándar (Python)</summary><textarea id="stdin" rows="3" placeholder="Un valor por línea" aria-label="Entrada estándar"></textarea></details>
+    </section>
+    <div id="right-split" class="ide-splitter" role="separator" aria-orientation="vertical" aria-label="Ancho de vista previa" tabindex="0"></div>
+    <section class="ide-preview-pane" id="preview-pane" aria-label="Vista previa">
+      <div class="ide-panel-head"><strong>Vista previa</strong><span class="ide-spacer"></span><select id="preview-device" aria-label="Tamaño de vista previa"><option value="full">Escritorio</option><option value="tablet">Tablet</option><option value="phone">Móvil</option></select></div>
+      <div class="ide-preview-stage" id="preview-stage"><p id="preview-empty">Ejecuta un archivo HTML para ver el resultado.</p><iframe id="web-preview" title="Resultado web aislado" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe></div>
+      <p class="ide-preview-note">Vista aislada. Los recursos web externos están bloqueados. No ejecutes código desconocido.</p>
+    </section>
+  </div>
+  <div class="ide-statusbar"><span id="file-status">Sin archivo</span><span id="cursor-status">Ln 1, Col 1</span><span class="ide-spacer"></span><span id="save-status" role="status">Local</span></div>
+  <p class="ide-bottom">La consola incluye comandos del proyecto, no una terminal del sistema. JavaScript y HTML/CSS se ejecutan localmente; Python requiere descargar un runtime. Otros lenguajes se editan y exportan.</p>
 </main>
 
 <footer class="site-footer">
@@ -337,7 +142,7 @@
 
       <ul class="footer-links">
         <li><a href="aprender.html">Aprender</a></li>
-        <li><a href="editor.html">Editor</a></li>
+        <li><a href="editor.html">IDE</a></li>
         <li><a href="comunidad.html">Comunidad</a></li>
         <li><a href="CONTRIBUTING.md">Contribuir</a></li>
         <li><a href="CODE_OF_CONDUCT.md">Normas</a></li>
@@ -359,6 +164,8 @@
 <script src="assets/js/accounts.js"></script>
 <script src="assets/js/lessons-data.js"></script>
 <script src="assets/js/lessons-extra.js"></script>
-<script src="assets/js/playground.js"></script>
+<script src="assets/js/curriculum-v2.js"></script>
+<script src="assets/js/ide-core.js"></script>
+<script src="assets/js/ide.js"></script>
 </body>
 </html>
