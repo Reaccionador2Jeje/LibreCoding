@@ -3,8 +3,8 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-early%20development-orange.svg)](#status)
 
-**LibreCoding** is a platform and social network where young people of all ages
-learn and study any programming language digitally.
+**LibreCoding** is a platform and social network where people aged 9 and older, with no upper age limit,
+learn and study programming at their own pace.
 
 Built and maintained by **Atdev Dev**, a one-person organization.
 
@@ -21,7 +21,7 @@ they can study a language, practice it, show what they build and meet other
 people who are learning the same thing.
 
 The goal is simple: make learning to program free, accessible and social for
-young people, regardless of age, background or the language they want to learn.
+learners aged nine and older, regardless of background or experience.
 
 ## Vision
 
@@ -43,11 +43,45 @@ These are the pillars the project is being built around:
 LibreCoding is in **early development**. The current repository contains a
 static-site application with a central-account integration:
 
-- Open `index.html` in a browser. Lessons, the code editor and the community
-  demo work without a build step or dependencies.
+- Open `index.html` in a browser. The lessons, local IDE and community demo
+  work without a build step. Python execution optionally downloads Pyodide.
 - Learning progress, editor drafts and demo community posts still have a local-browser mode.
 - The account client now integrates with **AtDev Accounts** using OpenID Connect Authorization Code + PKCE. The public client is `librecoding`; credentials are entered only on the AtDev Accounts origin.
 - The shared community API and cross-device synchronization are still **not implemented**. Local demo posts must not be mistaken for a shared feed.
+
+## Learning and the web IDE
+
+The catalog contains **540 lessons in 27 courses**, including the original 204
+lessons and 336 new lessons in Spanish. All existing lesson IDs are preserved.
+New content includes explanations, code or pseudocode examples, a challenge and
+a hint; 20 exercises additionally have automatic JavaScript tests. Courses
+include Git, algorithms, game development, AI fundamentals, backend APIs,
+defensive security and software projects. Age is not used as a content gate.
+
+Open [the IDE](editor.html) or use a lesson's IDE link. Features include:
+
+- Multiple local projects, nested file paths, open tabs, syntax highlighting,
+  line numbers, search/replace, resizable panels and keyboard shortcuts.
+- Create, rename, remove and import text files, export standard ZIP archives
+  and back up/restore project metadata as JSON.
+- JavaScript console programs run in a worker inside a sandboxed iframe with
+  a timeout; HTML/CSS/classic scripts preview in a separate sandbox. Python
+  uses an optional pinned Pyodide CDN runtime after explicit confirmation.
+- Project console commands (`help`, `ls`, `pwd`, `cat`, `open`, `run`, `check`, `clear`).
+  This is not an OS terminal. C, C++, Rust, Java, etc. can be edited and exported
+  but have no bundled compiler yet.
+- Explicitly run an exercise's checks to mark completion in the existing local
+  progress system. No age information or new account is collected.
+
+The previous editor remains at [playground.html](playground.html), including its
+legacy snippet route and local draft format. The new IDE redirects old
+`editor.html?snippet=...` links to the classic editor and migrates existing
+local playground drafts on first launch. No server or account behavior is
+changed by this expansion.
+
+Run the automated tests with `node --test tests/education-ide.test.cjs`.
+For browser tests, start `python -m http.server 8765`, install Playwright Chromium,
+and run `python tests/ide-browser.py`. See [IDE limitations](docs/education-ide.md).
 
 ## Accounts and shared services
 
