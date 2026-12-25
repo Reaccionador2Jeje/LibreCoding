@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/base.css">
-<link rel="stylesheet" href="assets/css/components.css">
 <link rel="stylesheet" href="assets/css/pages.css">
 <link rel="stylesheet" href="assets/css/accounts.css">
+<link rel="stylesheet" href="assets/css/learning-v2.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -34,7 +34,7 @@
       <ul>
         <li><a href="index.html">Inicio</a></li>
         <li><a href="aprender.html" aria-current="page">Aprender</a></li>
-        <li><a href="editor.html">Editor</a></li>
+        <li><a href="editor.html">IDE</a></li>
         <li><a href="comunidad.html">Comunidad</a></li>
       </ul>
     </nav>
@@ -77,13 +77,13 @@
         <span class="eyebrow">Lecciones</span>
         <h1>Aprende a programar, paso a paso</h1>
         <p class="page-lead">
-          Lecciones cortas en 20 lenguajes, desde la web y la terminal hasta
+          Aprende a tu ritmo desde los 9 años, sin límite de edad. 27 cursos, desde la web y la terminal hasta
           Python, Java, Scratch, SQL o Assembly. Elige una y empieza a escribir
           código hoy mismo.
         </p>
         <div class="hero-meta">
-          <span class="badge badge--brand"><span data-lesson-count>204</span> lecciones</span>
-          <span class="badge"><span data-language-count>20</span> lenguajes</span>
+          <span class="badge badge--brand"><span data-lesson-count>540</span> lecciones</span>
+          <span class="badge"><span data-language-count>27</span> cursos</span>
           <span class="badge">Sin cuenta</span>
         </div>
       </div>
@@ -103,6 +103,13 @@
             autocomplete="off">
         </div>
 
+        <div class="course-filters">
+          <label for="course-filter">Curso</label>
+          <select id="course-filter"><option value="">Todos los cursos</option></select>
+          <label for="level-filter">Nivel</label>
+          <select id="level-filter"><option value="">Todos los niveles</option><option>Principiante</option><option>Intermedio</option><option>Avanzado</option></select>
+          <label><input type="checkbox" id="pending-filter"> Solo pendientes</label>
+        </div>
         <div id="lesson-nav">
           <noscript>
             <p class="notice">
@@ -146,7 +153,7 @@
 
       <ul class="footer-links">
         <li><a href="aprender.html">Aprender</a></li>
-        <li><a href="editor.html">Editor</a></li>
+        <li><a href="editor.html">IDE</a></li>
         <li><a href="comunidad.html">Comunidad</a></li>
         <li><a href="CONTRIBUTING.md">Contribuir</a></li>
         <li><a href="CODE_OF_CONDUCT.md">Normas</a></li>
@@ -168,6 +175,7 @@
 <script src="assets/js/accounts.js"></script>
 <script src="assets/js/lessons-data.js"></script>
 <script src="assets/js/lessons-extra.js"></script>
+<script src="assets/js/curriculum-v2.js"></script>
 <script src="assets/js/learn.js"></script>
 </body>
 </html>

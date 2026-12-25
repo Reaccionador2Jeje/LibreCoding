@@ -8,7 +8,7 @@
 
   var LC = window.LC;
   var data = LC.data;
-  var state = { currentId: null, query: "" };
+  var state = { currentId: null, query: "", course: "", level: "", pending: false };
 
   var LAST_KEY = "lc.lastLesson";
 
@@ -52,7 +52,10 @@
     var query = (state.query || "").toLowerCase().trim();
 
     data.LANGUAGES.forEach(function (lang) {
+      if (state.course && state.course !== lang.key) return;
       var lessons = data.lessonsByLang(lang.key).filter(function (lesson) {
+        if (state.level && lesson.level !== state.level) return false;
+        if (state.pending && LC.progress.isDone(lesson.id)) return false;
         if (!query) return true;
         return (
           lesson.title.toLowerCase().indexOf(query) !== -1 ||
@@ -63,10 +66,11 @@
 
       if (!lessons.length) return;
 
-      var group = document.createElement("div");
+      var group = document.createElement("details");
+      group.open = !!query || !!state.course || lessons.some(function (l) { return l.id === state.currentId; });
       group.className = "lesson-group";
 
-      var title = document.createElement("div");
+      var title = document.createElement("summary");
       title.className = "lesson-group-title";
       var name = document.createElement("span");
       name.textContent = lang.name;
@@ -111,11 +115,10 @@
       host.appendChild(group);
     });
 
-    if (query && !host.querySelector(".lesson-group")) {
+    if (!host.querySelector(".lesson-group")) {
       var empty = document.createElement("p");
       empty.className = "lesson-empty";
-      empty.textContent =
-        "No hay lecciones que coincidan con \"" + state.query.trim() + "\".";
+      empty.textContent = "No hay lecciones que coincidan con tus filtros.";
       host.appendChild(empty);
     }
   }
@@ -293,11 +296,11 @@
     var chRow = document.createElement("div");
     chRow.className = "btn-row";
 
-    if (lesson.practice) {
+    if (lesson.practice || lesson.files || lesson.body.some(function (b) { return b.t === "code"; })) {
       var practiceLink = document.createElement("a");
       practiceLink.className = "btn btn--primary";
       practiceLink.href = "editor.html?lesson=" + encodeURIComponent(lesson.id);
-      practiceLink.textContent = "Abrir en el editor";
+      practiceLink.textContent = "Abrir en el IDE";
       chRow.appendChild(practiceLink);
     } else {
       var practiceNote = document.createElement("p");
@@ -307,6 +310,13 @@
       chRow.appendChild(practiceNote);
     }
 
+    if (lesson.hint) {
+      var hint = document.createElement("details");
+      hint.className = "lesson-hint";
+      var summary = document.createElement("summary"); summary.textContent = "Ver pista";
+      var tip = document.createElement("p"); tip.textContent = lesson.hint;
+      hint.append(summary,tip); challenge.appendChild(hint);
+    }
     challenge.appendChild(chRow);
     host.appendChild(challenge);
 
@@ -337,12 +347,10 @@
     host.appendChild(bar);
 
     /* Prev / next */
-    var index = data.indexOfLesson(lesson.id);
-    var prev = index > 0 ? data.LESSONS[index - 1] : null;
-    var next =
-      index >= 0 && index < data.LESSONS.length - 1
-        ? data.LESSONS[index + 1]
-        : null;
+    var courseLessons = data.lessonsByLang(lesson.lang);
+    var index = courseLessons.findIndex(function(l){return l.id===lesson.id;});
+    var prev = index > 0 ? courseLessons[index - 1] : null;
+    var next = courseLessons[index+1] || null;
 
     var nav = document.createElement("div");
     nav.className = "lesson-nav";
@@ -408,6 +416,17 @@
   /* ---------- Boot ---------- */
   function boot() {
     var initial = pickInitialLesson();
+    var course = document.getElementById("course-filter");
+    var level = document.getElementById("level-filter");
+    var pending = document.getElementById("pending-filter");
+    if (course) {
+      data.LANGUAGES.forEach(function(lang){var o=document.createElement("option");o.value=lang.key;o.textContent=lang.name;course.appendChild(o);});
+      course.value = data.getLanguage(param("lang")) ? param("lang") : "";
+      state.course = course.value;
+      course.addEventListener("change",function(){state.course=course.value;renderSidebar();});
+    }
+    if (level) level.addEventListener("change",function(){state.level=level.value;renderSidebar();});
+    if (pending) pending.addEventListener("change",function(){state.pending=pending.checked;renderSidebar();});
     renderLesson(initial);
     renderSidebar();
     renderCounts();

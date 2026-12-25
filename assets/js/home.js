@@ -75,7 +75,7 @@
         return lang.available && data.lessonsByLang(lang.key).length > 0;
       }).length;
       countEl.textContent =
-        available + (available === 1 ? " lenguaje" : " lenguajes");
+        available + (available === 1 ? " curso" : " cursos");
     }
 
     var search = document.getElementById("lang-search");
