@@ -1,7 +1,7 @@
 name: Education and IDE tests
 on:
   push:
-    branches: [main, education-ide]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,3 +29,17 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/lc-http.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
           python tests/ide-browser.py
+          python tests/ide-runtimes.py
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test local compiler HTTP and validation
+        run: python3 tests/native-runner-test.py
+      - name: Real Docker C/C++ execution
+        run: |
+          docker pull gcc:14
+          LC_TEST_DOCKER=1 python3 tests/native-runner-test.py

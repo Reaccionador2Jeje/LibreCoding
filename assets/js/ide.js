@@ -5,7 +5,7 @@ const LC=window.LC, C=window.LCIDE, $=id=>document.getElementById(id);
 const root=$("main"), editor=$("code-editor"), preview=$("web-preview"), consoleEl=$("console");
 const key="lc.ide.projects.v1", params=new URLSearchParams(location.search);
 if(params.has("snippet")){location.replace("playground.html"+location.search+location.hash);return;}
-let saved=LC.store.get(key,null), projects=[], current=null, running=null, previewToken=null, previewCount=0, saveTimer=null, pythonAllowed=false, indentation=true;
+let saved=LC.store.get(key,null), projects=[], current=null, running=null, previewToken=null, previewCount=0, saveTimer=null, runtimeAllowed=new Set(), indentation=true;
 function log(text,kind="log"){
  const line=document.createElement("div");line.className=kind;line.textContent=String(text).slice(0,5000);
  consoleEl.appendChild(line);while(consoleEl.childElementCount>300)consoleEl.firstElementChild.remove();consoleEl.scrollTop=consoleEl.scrollHeight;
@@ -47,6 +47,7 @@ function node(tag,text,cls){
  const n=document.createElement(tag);n.textContent=text||"";if(cls)n.className=cls;return n;
 }
 function activeFile(path){
+ if(running?.mode==="debug")stop();
  if(!Object.hasOwn(current.files,path))return;
  current.active=path;if(!current.tabs.includes(path))current.tabs.push(path);render();queueSave();editor.focus();
 }
@@ -132,18 +133,21 @@ function download(name,bytes,type){
 function filename(){return current.name.replace(/[^\p{L}\p{N}_-]+/gu,"-").slice(0,80)||"proyecto";}
 function clearPreview(){previewToken=null;previewCount=0;preview.hidden=true;preview.removeAttribute("srcdoc");$("preview-empty").hidden=false;}
 function stop(){
- if(running){clearTimeout(running.timer);running.frame.remove();running=null;}
+ if(running){const old=running;running=null;clearTimeout(old.timer);if(old.frame)old.frame.remove();if(old.controller){old.controller.abort();if(old.cancel)old.cancel();}}
+ $("debug-next").disabled=true;$("debug-continue").disabled=true;$("debug-code").disabled=false;editor.readOnly=false;
  $("stop-code").disabled=true;$("run-code").disabled=false;
  if(!$("test-code").hidden)$("test-code").disabled=false;
 }
-function finish(msg){stop();notice(msg);}
+function finish(msg){if(running?.mode==="debug")$("debug-location").textContent=msg;stop();notice(msg);}
 function runWorker(mode,entry,checks){
  const token=C.randomId(),frame=document.createElement("iframe");
  frame.hidden=true;frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("referrerpolicy","no-referrer");frame.title="Ejecutor aislado";
- const payload={mode,entry,code:current.files[entry],checks:checks||[],stdin:$("stdin").value.split("\n"),files:mode==="python"?current.files:undefined};
- const timer=setTimeout(()=>{log("Tiempo de ejecución agotado. Se detuvo el programa.","error");finish("Tiempo agotado");},mode==="python"?90000:5000);
- running={token,frame,payload,timer,lessonId:current.lessonId,checks:!!checks?.length,count:0};
- $("stop-code").disabled=false;$("run-code").disabled=true;$("test-code").disabled=true;
+ const payload={mode,entry,code:current.files[entry],checks:checks||[],stdin:$("stdin").value.split("\n"),files:["python","typescript","modules"].includes(mode)?current.files:undefined,breakpoints:$("debug-breakpoints").value.split(",").map(x=>parseInt(x.trim(),10)).filter(n=>Number.isInteger(n)&&n>0)};
+ if(mode==="debug"){editor.readOnly=true;$("debug-panel").hidden=false;$("debug-location").textContent="Cargando analizador…";$("debug-vars").textContent="";}
+ else $("debug-panel").hidden=true;
+ const timer=setTimeout(()=>{log("Tiempo de ejecución agotado. Se detuvo el programa.","error");finish("Tiempo agotado");},mode==="js"?5000:90000);
+ running={token,frame,payload,timer,lessonId:current.lessonId,checks:!!checks?.length,count:0,mode,entry};
+ $("stop-code").disabled=false;$("run-code").disabled=true;$("test-code").disabled=true;$("debug-code").disabled=true;
  frame.srcdoc=C.runnerSource(mode,token);document.body.appendChild(frame);
 }
 function webEntry(){
@@ -153,9 +157,37 @@ function webEntry(){
 function setPanel(show,kind){
  root.classList.toggle("no-"+kind,!show);$("toggle-"+kind).setAttribute("aria-pressed",String(show));
 }
-function execute(test=false){
+const nativeLang={c:"c",cpp:"cpp",cc:"cpp",cxx:"cpp",rs:"rust",go:"go",java:"java",rb:"ruby",php:"php",sh:"bash",swift:"swift",cs:"csharp",kt:"kotlin",asm:"assembly"};
+async function runNative(){
+ if(!["localhost","127.0.0.1"].includes(location.hostname)){notice("Compilador local requerido");log("Inicia python tools/runner/server.py en tu equipo con Docker y abre http://127.0.0.1:8766/editor.html. Exporta/importa tu ZIP para mover proyectos entre orígenes.");return;}
+ const ext=current.active.split(".").pop().toLowerCase(),language=nativeLang[ext];
+ if(!language)throw Error("Abre un archivo fuente compatible con el compilador local.");
+ const project=current, entry=current.active, source={...current.files}, job=C.randomId(), controller=new AbortController();
+ running={mode:"native",controller,count:0};const local=running;
+ $("stop-code").disabled=false;$("run-code").disabled=true;$("debug-code").disabled=true;$("test-code").disabled=true;
+ notice("Conectando al compilador local…");
+ try{
+  const response=await fetch("api/ide/runtime",{cache:"no-store",signal:controller.signal,credentials:"same-origin"});
+  if(!response.ok)throw Error("Inicia el servidor local con python tools/runner/server.py");
+  const config=await response.json();if(running!==local)return;
+  if(!config.languages?.[language]||typeof config.token!=="string")throw Error("Compilador local incompatible");
+  if(!confirm("¿Ejecutar "+entry+" en Docker con la imagen "+config.languages[language].image+"? Solo se comparte este proyecto con el servidor local.")){finish("Ejecución cancelada");return;}
+  const headers={"Content-Type":"application/json","X-LC-Runner-Token":config.token};
+  local.cancel=()=>fetch("api/ide/cancel",{method:"POST",headers,body:JSON.stringify({job}),keepalive:true}).catch(()=>{});
+  local.timer=setTimeout(()=>{if(running===local){log("Tiempo de espera del compilador agotado","error");finish("Tiempo agotado");}},(config.timeout+15)*1000);
+  notice("Compilando en Docker…");
+  const res=await fetch("api/ide/run",{method:"POST",headers,body:JSON.stringify({job,language,entry,files:source,stdin:$("stdin").value}),signal:controller.signal});
+  const result=await res.json();if(!res.ok)throw Error(result.error||"Error de compilación");
+  if(running!==local)return;
+  local.cancel=null;log(result.output||"(sin salida)",result.exitCode===0?"log":"error");
+  log("Estado: "+result.status+" · código "+result.exitCode);
+  finish(result.status==="completed"&&result.exitCode===0?"Ejecución terminada":result.status);
+ }catch(err){if(running===local){finish("Error de compilación");if(err.name!=="AbortError")log(err.message,"error");}}
+}
+function execute(test=false,debug=false){
  stop();consoleEl.replaceChildren();const lesson=LC.data.getLesson(current.lessonId);
  let mode=$("run-mode").value;if(mode==="auto")mode=C.detect(current);
+ if(debug)mode="debug";
  if(test){
   if(!lesson?.checks?.length)throw Error("No hay comprobaciones automáticas para esta lección");
   mode="js";
@@ -167,15 +199,17 @@ function execute(test=false){
   $("stop-code").disabled=false;notice("Vista web: "+file);log("Vista web aislada · "+file,"ok");return;
  }
  clearPreview();
- if(mode==="python"&&!pythonAllowed){
-  if(!confirm("Python necesita descargar Pyodide desde cdn.jsdelivr.net. El código se ejecuta en tu navegador dentro de un worker aislado; el runtime tiene acceso a ese CDN. ¿Continuar?")){notice("Ejecución cancelada");return;}
-  pythonAllowed=true;
+ if(mode==="native"){return runNative();}
+ if(["python","sql","typescript","modules","debug"].includes(mode)&&!runtimeAllowed.has(mode)){
+  const names={python:"Pyodide",sql:"SQLite (sql.js)",typescript:"transpilador esbuild",modules:"empaquetador esbuild",debug:"analizador Acorn"};
+  if(!confirm("Este entorno necesita descargar "+names[mode]+" desde cdn.jsdelivr.net. El código se ejecuta en un worker aislado con acceso al CDN. ¿Continuar?")){notice("Ejecución cancelada");return;}
+  runtimeAllowed.add(mode);
  }
- const suffix=mode==="python"?/\.py$/i:/\.(?:js|mjs)$/i;
+ const suffix=mode==="python"?/\.py$/i:mode==="sql"?/\.sql$/i:mode==="typescript"?/\.tsx?$/i:/\.(?:js|mjs)$/i;
  const entry=suffix.test(current.active)?current.active:Object.keys(current.files).find(p=>suffix.test(p));
  if(!entry)throw Error("No hay archivo compatible para ejecutar.");
- if(mode==="js"&&/^\s*(?:import|export)\s/m.test(current.files[entry]))throw Error("El modo consola ejecuta un archivo JS sin módulos ES. Usa un servidor local para módulos o exporta el proyecto.");
- notice(mode==="python"?"Cargando Python…":"Ejecutando "+entry+"…");log("> "+entry);
+ if((mode==="js"||mode==="debug")&&/^\s*(?:import|export)\s/m.test(current.files[entry]))throw Error("Para import/export usa el entorno de módulos; el depurador funciona con JS de consola sin módulos.");
+ notice(["python","sql","typescript","modules","debug"].includes(mode)?"Cargando entorno…":"Ejecutando "+entry+"…");log("> "+entry);
  runWorker(mode,entry,test?lesson.checks:null);
 }
 addEventListener("message",e=>{
@@ -183,9 +217,16 @@ addEventListener("message",e=>{
   if(++previewCount>300){clearPreview();log("Salida de vista previa limitada.","error");notice("Límite alcanzado");$("stop-code").disabled=true;return;}
   log(e.data.text,e.data.kind==="error"?"error":"log");return;
  }
- const r=running;if(!r||e.source!==r.frame.contentWindow||e.data?.lcRun!==r.token)return;
+ const r=running;if(!r||!r.frame||e.source!==r.frame.contentWindow||e.data?.lcRun!==r.token)return;
  const d=e.data;
  if(d.kind==="ready"){r.frame.contentWindow.postMessage({type:"run",token:r.token,payload:r.payload},"*");return;}
+ if(d.kind==="pause"&&r.mode==="debug"){
+  clearTimeout(r.timer);r.paused=true;$("debug-next").disabled=false;$("debug-continue").disabled=false;
+  $("debug-location").textContent=d.line?"Antes de la línea "+d.line:"Estado final";
+  $("debug-vars").textContent=Object.entries(d.vars||{}).map(([k,v])=>k+" = "+v).join("\n")||"No hay variables declaradas";
+  if(d.line&&current.active===r.entry){const lines=editor.value.split("\n");let start=lines.slice(0,d.line-1).join("\n").length+(d.line>1?1:0);editor.focus();editor.setSelectionRange(start,start+(lines[d.line-1]||"").length);editor.scrollTop=Math.max(0,(d.line-4)*22);syncScroll();}
+  notice("Depurador en pausa");return;
+ }
  if(d.kind==="done"){
   if(r.checks&&d.passed===true){const l=LC.data.getLesson(r.lessonId);if(l&&!LC.progress.isDone(l.id)){LC.progress.toggle(l.id);LC.syncStats();}renderLesson();log("Todas las pruebas pasaron. Lección completada.","ok");finish("Pruebas superadas");}
   else if(r.checks){log("Revisa el resultado y vuelve a intentar.","error");finish("Pruebas pendientes");}
@@ -202,7 +243,9 @@ editor.addEventListener("input",()=>{
 editor.addEventListener("scroll",syncScroll);editor.addEventListener("click",position);editor.addEventListener("keyup",position);editor.addEventListener("select",position);
 editor.addEventListener("keydown",e=>{
  if(e.key==="Escape"){indentation=false;notice("Tab mueve el foco hasta la próxima edición");return;}
+ if(e.key==="Tab"&&editor.readOnly)return;
  if(e.key==="Tab"&&indentation){e.preventDefault();const start=editor.selectionStart,end=editor.selectionEnd;editor.setRangeText("  ",start,end,"end");editor.dispatchEvent(new Event("input"));}
+ else if(e.key==="Enter"&&indentation&&!editor.readOnly){const p=editor.selectionStart,before=editor.value.slice(0,p),line=before.split("\n").at(-1),space=line.match(/^\s*/)[0];if(space||/[{:][ \t]*$/.test(line)){e.preventDefault();editor.setRangeText("\n"+space+(/[{:][ \t]*$/.test(line)?"  ":""),p,editor.selectionEnd,"end");editor.dispatchEvent(new Event("input"));}}
  else if(e.key!=="Tab")indentation=true;
 });
 function find(){
@@ -221,8 +264,8 @@ bind("replace-all",()=>{
 });
 bind("new-project",()=>{
  const name=prompt("Nombre del nuevo proyecto","Mi proyecto");if(name===null||!name.trim())return;
- const kind=prompt("Plantilla: web, js, python o vacío","web");if(kind===null)return;
- const mode=kind.trim().toLowerCase();if(!["web","js","python","vacío","vacio",""].includes(mode))throw Error("Elige web, js, python o vacío.");
+ const kind=prompt("Plantilla: web, js, python, sql, ts, c, cpp, rust, go o vacío","web");if(kind===null)return;
+ const mode=kind.trim().toLowerCase();if(!["web","js","python","sql","ts","c","cpp","rust","go","vacío","vacio",""].includes(mode))throw Error("Elige una plantilla de la lista.");
  addProject(name.trim(),C.template(mode));
 });
 $("project-select").addEventListener("change",()=>{const p=projects.find(p=>p.id===$("project-select").value);if(p)setProject(p);});
@@ -262,7 +305,9 @@ $("source-files").addEventListener("change",safe(async()=>{
  if(target!==current)throw Error("El proyecto cambió durante la importación.");
  changedFiles(next);render();save();
 }));
-bind("run-code",()=>execute(false));bind("test-code",()=>execute(true));
+bind("run-code",()=>execute(false));bind("test-code",()=>execute(true));bind("debug-code",()=>execute(false,true));
+function resumeDebug(action){const r=running;if(!r?.paused||r.mode!=="debug")return;r.paused=false;$("debug-next").disabled=true;$("debug-continue").disabled=true;notice("Depurando…");r.timer=setTimeout(()=>{log("Tiempo máximo entre pausas superado.","error");finish("Tiempo agotado");},5000);r.frame.contentWindow.postMessage({type:"resume",token:r.token,action},"*");}
+bind("debug-next",()=>resumeDebug("step"));bind("debug-continue",()=>resumeDebug("continue"));
 bind("stop-code",()=>{stop();clearPreview();notice("Detenido");log("Ejecución detenida.");});
 bind("clear-console",()=>consoleEl.replaceChildren());
 bind("toggle-preview",()=>setPanel(root.classList.contains("no-preview"),"preview"));
@@ -295,5 +340,10 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&root.classList.contains("focus")&&document.activeElement!==editor){root.classList.remove("focus");$("focus-mode").setAttribute("aria-pressed","false");}
 });
 window.addEventListener("pagehide",()=>{if(saveTimer)save();stop();});
+window.LCIDEUI={
+ getActive:()=>({path:current.active,code:current.files[current.active]}),
+ getProjectWords:()=>[...new Set(Object.values(current.files).join(" ").match(/[a-zA-Z_$][\w$]{2,}/g)||[])].slice(0,1500),
+ addGenerated:(files,active)=>{if(Object.keys(files).some(p=>Object.hasOwn(current.files,p))&&!confirm("¿Reemplazar los archivos de bloques ya existentes?"))return false;changedFiles({...current.files,...files});activeFile(active);save();return true;}
+};
 render();save();log("IDE preparado. Escribe help para consultar los comandos de proyecto.");
 })();

@@ -8,7 +8,7 @@
 
   var LC = window.LC;
   var data = LC.data;
-  var state = { currentId: null, query: "", course: "", level: "", pending: false };
+  var state = { currentId: null, query: "", course: "", level: "", pending: false, activity: "" };
 
   var LAST_KEY = "lc.lastLesson";
 
@@ -55,6 +55,7 @@
       if (state.course && state.course !== lang.key) return;
       var lessons = data.lessonsByLang(lang.key).filter(function (lesson) {
         if (state.level && lesson.level !== state.level) return false;
+        if (state.activity && lesson.activity !== state.activity) return false;
         if (state.pending && LC.progress.isDone(lesson.id)) return false;
         if (!query) return true;
         return (
@@ -419,6 +420,8 @@
     var course = document.getElementById("course-filter");
     var level = document.getElementById("level-filter");
     var pending = document.getElementById("pending-filter");
+    var activity = document.getElementById("activity-filter");
+    if(activity) activity.addEventListener("change",function(){state.activity=activity.value;renderSidebar();});
     if (course) {
       data.LANGUAGES.forEach(function(lang){var o=document.createElement("option");o.value=lang.key;o.textContent=lang.name;course.appendChild(o);});
       course.value = data.getLanguage(param("lang")) ? param("lang") : "";
