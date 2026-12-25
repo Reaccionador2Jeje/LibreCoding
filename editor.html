@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#58cc02">
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/ide.css">
+<link rel="stylesheet" href="assets/css/ide-advanced.css">
 <link rel="stylesheet" href="assets/css/accounts.css">
 </head>
 <body>
@@ -85,9 +86,14 @@
       <option value="web">Vista web</option>
       <option value="js">JavaScript (consola)</option>
       <option value="python">Python (Pyodide)</option>
+      <option value="sql">SQL (SQLite)</option>
+      <option value="typescript">TypeScript (transpilar y ejecutar)</option>
+      <option value="modules">JavaScript (módulos)</option>
+      <option value="native">Compilador local (Docker)</option>
     </select>
     <button class="ide-run" id="run-code">▶ Ejecutar</button><button id="stop-code" disabled>■ Detener</button>
     <button id="test-code" hidden>Comprobar ejercicio</button>
+    <button id="debug-code">Depurar JS</button><button id="open-blocks">Bloques</button><button id="open-memer">Memer</button>
     <button id="toggle-preview" aria-pressed="true">Vista previa</button>
     <button id="toggle-explorer" aria-pressed="true">Archivos</button>
     <button id="focus-mode" aria-pressed="false">Enfoque</button>
@@ -107,12 +113,14 @@
     <div id="left-split" class="ide-splitter" role="separator" aria-label="Ancho del explorador" aria-orientation="vertical" tabindex="0"></div>
     <section class="ide-main-pane" aria-label="Código">
       <div class="ide-tabs" id="file-tabs" role="tablist" aria-label="Archivos abiertos"></div>
-      <div class="ide-filebar"><span id="active-path"></span><span class="ide-spacer"></span><button id="rename-file">Renombrar</button><button id="delete-file">Eliminar</button><button id="find-toggle">Buscar</button></div>
+      <div class="ide-filebar"><span id="active-path"></span><span class="ide-spacer"></span><button id="rename-file">Renombrar</button><button id="delete-file">Eliminar</button><button id="find-toggle">Buscar</button><button id="complete-code" title="Ctrl+Espacio">Completar</button></div>
+      <div id="suggestions" class="ide-suggestions" hidden aria-label="Sugerencias de código"></div>
       <div id="find-bar" class="ide-find" hidden>
         <input id="find-text" placeholder="Buscar texto" aria-label="Buscar texto"><button id="find-next">Siguiente</button>
         <input id="replace-text" placeholder="Reemplazar por" aria-label="Reemplazar por"><button id="replace-all">Reemplazar todo</button><button id="find-close" aria-label="Cerrar búsqueda">×</button>
       </div>
       <div class="ide-editor-wrap"><pre id="line-numbers" aria-hidden="true"></pre><div class="ide-code-area"><pre id="highlight" aria-hidden="true"></pre><textarea id="code-editor" aria-label="Editor de código" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea></div></div>
+      <div id="debug-panel" class="ide-debug" hidden><strong>Depurador por sentencias</strong><span id="debug-location">Sin iniciar</span><button id="debug-next" disabled>Siguiente</button><button id="debug-continue" disabled>Continuar</button><label>Paradas (líneas) <input id="debug-breakpoints" placeholder="2, 5, 8" aria-label="Puntos de parada"></label><pre id="debug-vars" aria-live="polite"></pre></div>
       <div class="ide-panel-head"><strong>Consola</strong><span class="ide-spacer"></span><button id="clear-console">Limpiar</button></div>
       <div id="console" class="ide-console" role="log" aria-live="polite"></div>
       <form id="terminal-form" class="ide-terminal"><label for="terminal-input">lc&gt;</label><input id="terminal-input" placeholder="help, ls, cat, run…" autocomplete="off"><button>Enviar</button></form>
@@ -126,7 +134,20 @@
     </section>
   </div>
   <div class="ide-statusbar"><span id="file-status">Sin archivo</span><span id="cursor-status">Ln 1, Col 1</span><span class="ide-spacer"></span><span id="save-status" role="status">Local</span></div>
-  <p class="ide-bottom">La consola incluye comandos del proyecto, no una terminal del sistema. JavaScript y HTML/CSS se ejecutan localmente; Python requiere descargar un runtime. Otros lenguajes se editan y exportan.</p>
+  <p class="ide-bottom">JavaScript y HTML/CSS funcionan localmente. Python, SQLite, TypeScript y módulos descargan runtimes bajo confirmación. Para compiladores nativos, inicia el servidor local opcional. La consola no es una terminal de sistema.</p>
+  <dialog id="block-dialog" class="ide-dialog">
+   <div class="ide-dialog-head"><h2>Programación visual</h2><button id="close-blocks">Cerrar</button></div>
+   <p>Construye una secuencia de instrucciones, ejecútala paso a paso y genera JavaScript. El programa visual se guarda en este navegador.</p>
+   <div class="block-layout"><section class="block-palette"><h3>Bloques</h3><div id="block-palette"></div><button id="reset-blocks">Restablecer</button></section>
+   <section class="block-workspace"><h3>Mi programa</h3><div id="block-tree"></div><div class="block-actions"><button id="block-run">Ejecutar</button><button id="block-step">Paso</button><button id="block-stop">Reiniciar ejecución</button><button id="block-generate">Generar archivo JS</button></div><pre id="block-output" aria-live="polite"></pre></section>
+   <section class="block-stage"><h3>Escenario</h3><canvas id="block-canvas" width="480" height="320" aria-label="Escenario de dibujo"></canvas><pre id="block-variables"></pre><h3>Código generado</h3><pre id="block-code"></pre></section></div>
+  </dialog>
+  <dialog id="memer-dialog" class="ide-dialog">
+   <div class="ide-dialog-head"><h2>Memer · asistente educativo</h2><button id="close-memer">Cerrar</button></div>
+   <p>Configura tu servidor Memer Core. El servicio es experimental y sus respuestas pueden contener errores. No incluyas secretos ni datos personales. No se envía código sin que marques la opción y confirmes.</p>
+   <div class="memer-config"><label>URL de Memer Core<input id="memer-url" type="url" value="http://127.0.0.1:8000" autocomplete="off"></label><label>Modelo (opcional)<input id="memer-model" placeholder="memer-small"></label><label>Clave personal (opcional, solo sesión)<input id="memer-key" type="password" autocomplete="off"></label></div>
+   <form id="memer-form"><label for="memer-question">Pregunta</label><textarea id="memer-question" rows="4" required maxlength="2000" placeholder="¿Cómo puedo mejorar este programa?"></textarea><label><input id="memer-context" type="checkbox"> Incluir el archivo activo (máximo 8.000 caracteres)</label><div class="block-actions"><button id="memer-send">Pedir una pista</button><button id="memer-cancel" type="button" disabled>Cancelar</button></div></form><div id="memer-status" role="status"></div><pre id="memer-response"></pre>
+  </dialog>
 </main>
 
 <footer class="site-footer">
@@ -165,7 +186,10 @@
 <script src="assets/js/lessons-data.js"></script>
 <script src="assets/js/lessons-extra.js"></script>
 <script src="assets/js/curriculum-v2.js"></script>
+<script src="assets/js/curriculum-v3.js"></script>
 <script src="assets/js/ide-core.js"></script>
 <script src="assets/js/ide.js"></script>
+<script src="assets/js/blocks-core.js"></script>
+<script src="assets/js/ide-advanced.js"></script>
 </body>
 </html>

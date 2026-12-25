@@ -38,12 +38,22 @@ function randomId(){return Math.random().toString(36).slice(2)+Date.now().toStri
 function template(kind){
  if(kind==="web")return {"index.html":'<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8"><link rel="stylesheet" href="estilos.css"></head>\n<body>\n  <h1>Mi primera página</h1>\n  <button id="saludo">Saludar</button>\n  <script src="script.js"><'+ '/script>\n</body>\n</html>',"estilos.css":"body { font-family: system-ui, sans-serif; padding: 24px; }\nh1 { color: #286e55; }\n","script.js":'document.querySelector("#saludo").addEventListener("click", () => {\n  console.log("¡Hola, mundo!");\n});\n'};
  if(kind==="js")return {"main.js":'const nombre = "LibreCoding";\nconsole.log("¡Hola, " + nombre + "!");\n'};
+ if(kind==="sql")return {"main.sql":"CREATE TABLE tareas(id INTEGER PRIMARY KEY, titulo TEXT);\nINSERT INTO tareas VALUES (1, 'Practicar');\nSELECT * FROM tareas;\n"};
+ if(kind==="ts")return {"main.ts":"function doble(n: number): number {return n*2;}\nconsole.log(doble(4));\n"};
+ if(kind==="c")return {"main.c":"#include <stdio.h>\nint main(void){puts(\"Hola LibreCoding\");return 0;}\n"};
+ if(kind==="cpp")return {"main.cpp":"#include <iostream>\nint main(){std::cout << \"Hola LibreCoding\\n\";}\n"};
+ if(kind==="rust")return {"main.rs":"fn main(){println!(\"Hola LibreCoding\");}\n"};
+ if(kind==="go")return {"main.go":"package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"Hola LibreCoding\")}\n"};
  if(kind==="python")return {"main.py":'print("¡Hola, LibreCoding!")\n'};
  return {"README.md":"# Mi proyecto\n"};
 }
 function detect(p){
  const ext=p.active.split(".").pop().toLowerCase();
  if(ext==="py")return "python";
+ if(ext==="sql")return "sql";
+ if(ext==="ts"||ext==="tsx")return "typescript";
+ if(ext==="mjs"||(ext==="js"&&/^\s*(?:import|export)\s/m.test(p.files[p.active])))return "modules";
+ if(["c","cpp","cc","cxx","rs","go","java","rb","php","sh","swift","cs","kt","asm"].includes(ext))return "native";
  if(ext==="html"||ext==="htm"||ext==="css"||((ext==="js"||ext==="mjs")&&Object.keys(p.files).some(x=>/\.html?$/i.test(x))))return "web";
  if(ext==="js"||ext==="mjs")return "js";
  return "text";
@@ -148,8 +158,11 @@ function previewSource(p,entry,token){
 function workerMain(){
  const post=globalThis.postMessage.bind(globalThis);
  const output=(kind,args)=>{try{post({kind,text:args.map(a=>{try{return typeof a==="string"?a:JSON.stringify(a)??String(a)}catch{return String(a)}}).join(" ").slice(0,4000)});}catch{}};
+ let waiting=null, continuous=false, started=false;
  onmessage=async e=>{
-  const {mode,code,checks,stdin,files,entry}=e.data;
+  if(e.data?.type==="resume"){continuous=e.data.action==="continue";if(waiting){const fn=waiting;waiting=null;fn();}return;}
+  if(started)return;started=true;
+  const {mode,code,checks,stdin,files,entry,breakpoints}=e.data;
   const c=Object.create(null);
   for(const kind of ["log","info","warn","error","debug"])c[kind]=(...args)=>output(kind,args);
   c.assert=(condition,...args)=>{if(!condition)output("error",["Aserción fallida",...args]);};
@@ -163,14 +176,57 @@ function workerMain(){
     await py.runPythonAsync("import sys\nsys.path.insert(0, '/workspace')");
     await py.runPythonAsync(code);
     post({kind:"done",passed:null});
+   }else if(mode==="sql"){
+    importScripts("https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/sql-wasm.js");
+    const SQL=await initSqlJs({locateFile: f=>"https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/"+f});
+    const db=new SQL.Database();
+    try{const results=db.exec(code);for(const table of results){output("log",[table.columns.join(" | ")]);for(const row of table.values.slice(0,150))output("log",[row.map(v=>v===null?"NULL":String(v)).join(" | ")]);if(table.values.length>150)output("warn",["… "+(table.values.length-150)+" filas omitidas"]);}if(!results.length)output("ok",["SQL ejecutado; base de datos temporal en memoria."]);}finally{db.close();}
+    post({kind:"done",passed:null});
    }else{
+    let source=code.replace(/^#![^\n]*/,m=>"//"+m.slice(2));
+    if(mode==="typescript"||mode==="modules"){
+     importScripts("https://cdn.jsdelivr.net/npm/esbuild-wasm@0.25.5/lib/browser.min.js");
+     await esbuild.initialize({wasmURL:"https://cdn.jsdelivr.net/npm/esbuild-wasm@0.25.5/esbuild.wasm",worker:false});
+     function find(from,name){
+      if(!name.startsWith(".")&&from)return null;
+      const parts=from?from.split("/").slice(0,-1):[];
+      for(const x of name.split("/")){if(!x||x===".")continue;if(x===".."){if(!parts.length)return null;parts.pop();}else parts.push(x);}
+      const base=parts.join("/");
+      return [base,base+".js",base+".mjs",base+".ts",base+"/index.js",base+"/index.ts"].find(p=>Object.hasOwn(files,p))||null;
+     }
+     const build=await esbuild.build({entryPoints:[entry],bundle:true,write:false,format:"iife",platform:"browser",target:"es2020",plugins:[{name:"librecoding-files",setup(build){
+      build.onResolve({filter:/.*/},args=>{const p=find(args.kind==="entry-point"?"":args.importer,args.path);return p?{path:p,namespace:"lc-project"}:{errors:[{text:"Solo se permiten módulos locales: "+args.path}]};});
+      build.onLoad({filter:/.*/,namespace:"lc-project"},args=>({contents:files[args.path],loader:args.path.endsWith(".tsx")?"tsx":args.path.endsWith(".ts")?"ts":args.path.endsWith(".json")?"json":"js"}));
+     }}]});
+     source=build.outputFiles[0].text;
+     if(mode==="typescript")output("info",["TypeScript transpilado; no se comprueban todos los tipos del proyecto."]);
+    }
     const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
     let passed=0;
     const check=async (label,actual,expected)=>{
      try{const val=await actual();if(JSON.stringify(val)===JSON.stringify(expected)){passed++;output("ok",["✓ "+label]);}else output("error",["✗ "+label+" · esperado:",expected,"· obtenido:",val]);}catch(err){output("error",["✗ "+label+": "+err.message]);}
     };
     const suffix=(checks||[]).map(c=>"\nawait __lcCheck("+JSON.stringify(c.label)+", async()=>("+c.expr+"), "+JSON.stringify(c.expected)+");").join("");
-    await new AsyncFunction("console","__lcCheck",code+"\n"+suffix)(c,check);
+    if(mode==="debug"){
+     importScripts("https://cdn.jsdelivr.net/npm/acorn@8.14.1/dist/acorn.js");
+     const ast=acorn.parse(source,{ecmaVersion:"latest",sourceType:"script",allowAwaitOutsideFunction:true,locations:true});
+     const names=new Set();
+     function collect(pattern){if(!pattern)return;if(pattern.type==="Identifier")names.add(pattern.name);else if(pattern.type==="ArrayPattern")pattern.elements.forEach(collect);else if(pattern.type==="ObjectPattern")pattern.properties.forEach(p=>collect(p.type==="RestElement"?p.argument:p.value));else if(pattern.type==="AssignmentPattern")collect(pattern.left);else if(pattern.type==="RestElement")collect(pattern.argument);}
+     for(const n of ast.body){if(n.type==="VariableDeclaration")n.declarations.forEach(v=>collect(v.id));if(n.type==="FunctionDeclaration"||n.type==="ClassDeclaration")collect(n.id);}
+     const watched=[...names].slice(0,40),snap="["+watched.map(n=>"["+JSON.stringify(n)+",()=>"+n+"]").join(",")+"]";
+     const pauseName="__lcPause_"+Math.random().toString(36).slice(2);
+     let instrumented="",pos=0;
+     for(const n of ast.body){if(n.directive)continue;instrumented+=source.slice(pos,n.start)+"\nawait "+pauseName+"("+n.loc.start.line+","+snap+");\n";pos=n.start;}
+     instrumented+=source.slice(pos)+"\n;await "+pauseName+"(0,"+snap+");";
+     const breaks=new Set(breakpoints||[]);
+     const pause=async(line,readers)=>{
+      if(line!==0&&continuous&&!breaks.has(line))return;
+      const vars=Object.create(null);
+      for(const [name,get] of readers){try{const v=get();vars[name]=typeof v==="undefined"?"undefined":typeof v==="function"?"[función]":JSON.stringify(v)?.slice(0,300)??String(v);}catch{vars[name]="[aún no disponible]";}}
+      post({kind:"pause",line,vars});await new Promise(resolve=>waiting=resolve);
+     };
+     await new AsyncFunction("console",pauseName,instrumented)(c,pause);
+    }else await new AsyncFunction("console","__lcCheck",source+"\n"+suffix)(c,check);
     post({kind:"done",passed:checks?.length?passed===checks.length:null});
    }
   }catch(e){output("error",[e?.stack||e?.message||String(e)]);post({kind:"done",passed:false,error:true});}
@@ -179,7 +235,9 @@ function workerMain(){
 function frameBridge(workerSource,token){
  let worker=null;
  addEventListener("message",e=>{
-  if(e.source!==parent||e.data?.token!==token||e.data?.type!=="run"||worker)return;
+  if(e.source!==parent||e.data?.token!==token)return;
+  if(e.data?.type==="resume"&&worker){worker.postMessage({type:"resume",action:e.data.action});return;}
+  if(e.data?.type!=="run"||worker)return;
   try{
    const url=URL.createObjectURL(new Blob([workerSource],{type:"text/javascript"}));
    worker=new Worker(url);URL.revokeObjectURL(url);
@@ -191,7 +249,7 @@ function frameBridge(workerSource,token){
  parent.postMessage({lcRun:token,kind:"ready"},"*");
 }
 function runnerSource(mode,token){
- const cdn=mode==="python"?" https://cdn.jsdelivr.net":"";
+ const cdn=["python","sql","typescript","modules","debug"].includes(mode)?" https://cdn.jsdelivr.net":"";
  const csp="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:"+cdn+"; worker-src blob:; connect-src "+(cdn.trim()||"'none'")+"; base-uri 'none'; object-src 'none'; form-action 'none'";
  const js="("+frameBridge.toString()+")("+JSON.stringify("("+workerMain.toString()+")()")+","+JSON.stringify(token)+")";
  return '<!doctype html><meta http-equiv="Content-Security-Policy" content="'+csp+'"><script>'+js.replace(/<\/script/gi,"<\\/script")+'<'+ '/script>';

@@ -9,17 +9,20 @@ require("../assets/js/lessons-extra.js");
 const d=window.LC.data;
 const oldIds=d.LESSONS.map(l=>l.id);
 require("../assets/js/curriculum-v2.js");
+const v2Ids=d.LESSONS.map(l=>l.id);
+require("../assets/js/curriculum-v3.js");
+require("../assets/js/blocks-core.js");
 require("../assets/js/ide-core.js");
 const C=window.LCIDE;
 
-test("540 lessons, 27 courses, preserve 204 IDs",()=>{
- assert.equal(oldIds.length,204);assert.equal(d.total,540);assert.equal(d.LANGUAGES.length,27);
+test("1000 lessons, 27 courses, preserve all 540 IDs",()=>{
+ assert.equal(oldIds.length,204);assert.equal(d.total,1000);assert.equal(d.LANGUAGES.length,27);
  assert.equal(new Set(d.LESSONS.map(l=>l.id)).size,d.total);
  assert.equal(d.LESSONS.filter(l=>l.format==="v2").length,336);
- assert.ok(oldIds.every(id=>d.getLesson(id)));
+ assert.ok(oldIds.every(id=>d.getLesson(id)));assert.equal(v2Ids.length,540);assert.ok(v2Ids.every(id=>d.getLesson(id)));
  for(const l of d.LESSONS){
   assert.ok(d.getLanguage(l.lang));assert.ok(l.title&&l.summary&&l.body.length&&l.challenge);
-  if(l.format==="v2"){assert.ok(l.hint);assert.ok(Object.keys(l.files).length);assert.ok(l.body.find(b=>b.t==="code"));assert.equal(l.body.find(b=>b.t==="code").text.includes("~n"),false);}
+  if(l.format==="v2"||l.format==="v3"){assert.ok(l.hint);assert.ok(Object.keys(l.files).length);assert.ok(l.body.find(b=>b.t==="code"));assert.equal(l.body.find(b=>b.t==="code").text.includes("~n"),false);}
   const p=C.lessonProject(l);assert.equal(p.lessonId,l.id);assert.ok(Object.hasOwn(p.files,p.active));
  }
 });
@@ -95,4 +98,41 @@ test("actual execution engine logs, catches errors and verifies tests",async()=>
 });
 test("actual console worker can be terminated for a runaway program",async()=>{
  await assert.rejects(run("while(true){}"),/timeout/);
+});
+
+test("115 new topic modules each have four distinct learning activities",()=>{
+ const added=d.LESSONS.filter(l=>l.format==="v3");assert.equal(added.length,460);
+ const groups=new Map();
+ for(const l of added){if(!groups.has(l.module))groups.set(l.module,[]);groups.get(l.module).push(l);}
+ assert.equal(groups.size,115);
+ for(const list of groups.values()){
+  assert.equal(list.length,4);assert.deepEqual(list.map(l=>l.activity).sort(),["build","fix","read","trace"]);
+  assert.equal(new Set(list.map(l=>l.title)).size,4);
+  const build=list.find(x=>x.activity==="build");
+  assert.ok(build.files["RETO.md"].includes("Criterio:"));
+ }
+});
+test("visual block interpreter and generated JavaScript agree",()=>{
+ const B=window.LCBlocks;
+ const program=B.sample(),state=B.state();
+ const iterator=B.interpret(program,state);let steps=0;
+ for(const item of iterator){assert.ok(item.id);steps++;}
+ assert.equal(state.vars.puntos,4);assert.equal(state.segments.length,4);assert.ok(steps>10);
+ assert.ok(Math.abs(state.x)<1e-8&&Math.abs(state.y)<1e-8);
+ const logs=[];const sandbox={console:{log:(...a)=>logs.push(a)}};
+ vm.runInNewContext(B.generate(program),sandbox);
+ assert.equal(logs.at(-1)[1].puntos,4);
+ const set=B.newBlock("set");set.name="n";set.value=2;
+ const cond=B.newBlock("if");cond.name="n";cond.op="==";cond.value=2;cond.body=[B.newBlock("say")];
+ const state2=B.state();for(const _ of B.interpret([set,cond],state2)){}
+ assert.deepEqual(state2.output,["¡Hola!"]);
+ assert.throws(()=>B.validate([{type:"evil"}]),/bloques/);
+ const loop=B.newBlock("repeat");loop.count=100;const inner=B.newBlock("repeat");inner.count=100;inner.body=[B.newBlock("say")];loop.body=[inner];
+ assert.throws(()=>{for(const _ of B.interpret([loop],B.state())){}},/límite|Límite/);
+});
+test("extended runtime detection and external consent policy",()=>{
+ const expected={"main.sql":"sql","main.ts":"typescript","main.mjs":"modules","main.c":"native","main.rs":"native","main.kt":"native","main.asm":"native"};
+ for(const [file,mode] of Object.entries(expected))assert.equal(C.detect(C.project({files:{[file]:""}})),mode);
+ for(const mode of ["sql","modules","typescript","debug"])assert.match(C.runnerSource(mode,"x"),/connect-src https:\/\/cdn\.jsdelivr\.net/);
+ assert.match(C.runnerSource("js","x"),/connect-src 'none'/);
 });

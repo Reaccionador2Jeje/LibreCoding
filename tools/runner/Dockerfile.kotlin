@@ -1,0 +1,6 @@
+# Place the official Kotlin compiler ZIP in this directory after verifying its source/checksum.
+FROM eclipse-temurin:21-jdk
+RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
+COPY kotlin-compiler.zip /tmp/kotlin-compiler.zip
+RUN unzip -q /tmp/kotlin-compiler.zip -d /opt && rm /tmp/kotlin-compiler.zip
+ENV PATH="/opt/kotlinc/bin:${PATH}"
